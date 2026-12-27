@@ -1,0 +1,25 @@
+name: Compilar VST3 Windows
+on: [push, workflow_dispatch]
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar el motor de audio
+        shell: cmd
+        run: |
+          cmake -E make_directory t
+          echo cmake_minimum_required(VERSION 3.22) > t\CMakeLists.txt
+          echo project(t CXX) >> t\CMakeLists.txt
+          echo set(CMAKE_CXX_STANDARD 17) >> t\CMakeLists.txt
+          echo add_executable(dsp_test ../tests/dsp_test.cpp) >> t\CMakeLists.txt
+          cmake -S t -B t/build -A x64 && cmake --build t/build --config Release && t\build\Release\dsp_test.exe
+      - name: Compilar plugin
+        run: |
+          cmake -S . -B build -A x64
+          cmake --build build --config Release --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ORD-REVERSE-X-VST3-Windows
+          path: build/OrdReverseX_artefacts/Release/VST3/
+          if-no-files-found: error
